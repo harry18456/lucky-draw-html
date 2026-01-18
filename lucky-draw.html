@@ -1,0 +1,1758 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>幸運抽獎工具</title>
+
+  <style>
+    /**
+     * ================================================
+     * Lucky Draw Tool - 幸運抽獎工具 CSS
+     * ================================================
+     * 版本: 1.0.0
+     * 設計風格: Luxury Festive (奢華慶典)
+     * ================================================
+     */
+
+    /* ========================================
+       1. CSS 變數 (Theme Variables)
+       ======================================== */
+    :root {
+      /* 預設主題色 */
+      --bg-primary: #1a1a2e;
+      --bg-secondary: #16213e;
+      --bg-card: #0f0f1a;
+      --text-primary: #e5e7eb;
+      --text-secondary: #9ca3af;
+      --accent: #f59e0b;
+      --winner: #fbbf24;
+      --border: rgba(255, 255, 255, 0.1);
+      --shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+
+      /* 字體 - 使用系統字體堆疊，確保離線可用 */
+      --font-main: -apple-system, BlinkMacSystemFont, '微軟正黑體', 'Microsoft JhengHei', 'Segoe UI', Roboto, sans-serif;
+      --font-display: Georgia, '新細明體', 'PMingLiU', serif;
+
+      /* 間距 */
+      --spacing-xs: 0.25rem;
+      --spacing-sm: 0.5rem;
+      --spacing-md: 1rem;
+      --spacing-lg: 1.5rem;
+      --spacing-xl: 2rem;
+
+      /* 圓角 */
+      --radius-sm: 0.375rem;
+      --radius-md: 0.5rem;
+      --radius-lg: 1rem;
+      --radius-xl: 1.5rem;
+    }
+
+    /* ========================================
+       2. 基礎重設 (Reset & Base)
+       ======================================== */
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      font-size: 16px;
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: var(--font-main);
+      background: linear-gradient(135deg, var(--bg-primary) 0%, var(--bg-secondary) 100%);
+      color: var(--text-primary);
+      min-height: 100vh;
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+
+    /* 背景動畫粒子效果 */
+    body::before {
+      content: '';
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-image:
+        radial-gradient(circle at 20% 80%, rgba(245, 158, 11, 0.05) 0%, transparent 50%),
+        radial-gradient(circle at 80% 20%, rgba(251, 191, 36, 0.05) 0%, transparent 50%);
+      pointer-events: none;
+      z-index: -1;
+    }
+
+    /* ========================================
+       3. 佈局 (Layout)
+       ======================================== */
+    .app-container {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: var(--spacing-lg);
+      min-height: 100vh;
+    }
+
+    .header {
+      text-align: center;
+      padding: var(--spacing-xl) 0;
+      position: relative;
+    }
+
+    .header-actions {
+      position: absolute;
+      top: var(--spacing-md);
+      right: 0;
+      display: flex;
+      gap: var(--spacing-sm);
+    }
+
+    .main-content {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: var(--spacing-xl);
+      margin-bottom: var(--spacing-xl);
+    }
+
+    @media (max-width: 768px) {
+      .main-content {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* ========================================
+       4. 標題與 LOGO (Header)
+       ======================================== */
+    .event-logo {
+      max-width: 200px;
+      max-height: 120px;
+      margin-bottom: var(--spacing-md);
+      border-radius: var(--radius-md);
+      object-fit: contain;
+    }
+
+    .event-logo.hidden {
+      display: none;
+    }
+
+    .event-title {
+      font-family: var(--font-display);
+      font-size: clamp(1.5rem, 5vw, 3rem);
+      font-weight: 700;
+      color: var(--winner);
+      text-shadow: 0 0 40px rgba(251, 191, 36, 0.3);
+      margin-bottom: var(--spacing-md);
+      letter-spacing: 0.05em;
+    }
+
+    /* ========================================
+       5. 卡片元件 (Cards)
+       ======================================== */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-xl);
+      padding: var(--spacing-lg);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(10px);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: var(--spacing-md);
+      padding-bottom: var(--spacing-sm);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .card-title {
+      font-size: 1.125rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .card-badge {
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+      background: rgba(255, 255, 255, 0.1);
+      padding: var(--spacing-xs) var(--spacing-sm);
+      border-radius: var(--radius-sm);
+    }
+
+    /* ========================================
+       6. 輸入與輸出區 (Input/Output Areas)
+       ======================================== */
+    .text-area-container {
+      display: flex;
+      gap: var(--spacing-sm);
+    }
+
+    .line-numbers {
+      font-family: 'Consolas', 'Monaco', monospace;
+      font-size: var(--font-size, 14px);
+      line-height: 1.5;
+      color: var(--text-secondary);
+      text-align: right;
+      user-select: none;
+      padding: var(--spacing-sm) 0;
+      min-width: 2.5rem;
+      opacity: 0.6;
+    }
+
+    .text-area {
+      flex: 1;
+      font-family: 'Consolas', 'Monaco', monospace;
+      font-size: var(--font-size, 14px);
+      line-height: 1.5;
+      background: rgba(0, 0, 0, 0.3);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: var(--spacing-sm) var(--spacing-md);
+      color: var(--text-primary);
+      resize: vertical;
+      min-height: 300px;
+      overflow: hidden;
+      width: 100%;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .text-area:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.2);
+    }
+
+    .text-area::placeholder {
+      color: var(--text-secondary);
+      opacity: 0.5;
+    }
+
+    /* 結果顯示區 (唯讀) */
+    .result-display {
+      flex: 1;
+      font-family: 'Consolas', 'Monaco', monospace;
+      font-size: var(--font-size, 14px);
+      line-height: 1.5;
+      background: rgba(0, 0, 0, 0.3);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: var(--spacing-sm) var(--spacing-md);
+      min-height: 300px;
+      overflow-y: hidden;
+    }
+
+    .result-line {
+      line-height: 1.5;
+      transition: all 0.3s ease;
+    }
+
+    .result-line.winner {
+      color: var(--winner);
+      font-weight: 700;
+      text-shadow: 0 0 10px rgba(251, 191, 36, 0.5);
+    }
+
+    .result-line.winner::before {
+      content: '🏆 ';
+    }
+
+    /* ========================================
+       7. 按鈕樣式 (Buttons)
+       ======================================== */
+    .btn {
+      font-family: var(--font-main);
+      font-size: 0.875rem;
+      font-weight: 500;
+      padding: var(--spacing-sm) var(--spacing-md);
+      border: none;
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--spacing-xs);
+    }
+
+    .btn-icon {
+      width: 2.5rem;
+      height: 2.5rem;
+      padding: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: var(--radius-md);
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid var(--border);
+      color: var(--text-primary);
+    }
+
+    .btn-icon:hover {
+      background: rgba(255, 255, 255, 0.2);
+    }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--text-secondary);
+      border: 1px solid var(--border);
+    }
+
+    .btn-ghost:hover {
+      background: rgba(255, 255, 255, 0.1);
+      color: var(--text-primary);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #1a1a2e;
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.1);
+      transform: translateY(-1px);
+    }
+
+    /* 主要抽獎按鈕 */
+    .draw-btn-container {
+      position: relative;
+      display: flex;
+      justify-content: center;
+      margin: var(--spacing-xl) 0;
+    }
+
+    .draw-btn-glow {
+      position: absolute;
+      inset: -4px;
+      background: linear-gradient(90deg, var(--accent), var(--winner), var(--accent));
+      border-radius: var(--radius-xl);
+      filter: blur(15px);
+      opacity: 0.5;
+      animation: glow-pulse 2s ease-in-out infinite;
+    }
+
+    .draw-btn {
+      position: relative;
+      font-family: var(--font-main);
+      font-size: 1.25rem;
+      font-weight: 700;
+      padding: var(--spacing-md) var(--spacing-xl);
+      background: linear-gradient(135deg, var(--accent), var(--winner));
+      color: #1a1a2e;
+      border: none;
+      border-radius: var(--radius-xl);
+      cursor: pointer;
+      transition: all 0.3s ease;
+      min-width: 200px;
+    }
+
+    .draw-btn:hover {
+      transform: scale(1.05);
+      box-shadow: 0 10px 40px rgba(245, 158, 11, 0.4);
+    }
+
+    .draw-btn:active {
+      transform: scale(0.98);
+    }
+
+    .draw-btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    @keyframes glow-pulse {
+
+      0%,
+      100% {
+        opacity: 0.5;
+      }
+
+      50% {
+        opacity: 0.8;
+      }
+    }
+
+    /* ========================================
+       8. 設定面板 (Settings Panel)
+       ======================================== */
+    .settings-panel {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-xl);
+      padding: var(--spacing-lg);
+      margin-bottom: var(--spacing-xl);
+      display: none;
+    }
+
+    .settings-panel.visible {
+      display: block;
+      animation: slideIn 0.3s ease;
+    }
+
+    @keyframes slideIn {
+      from {
+        opacity: 0;
+        transform: translateY(-10px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .settings-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: var(--spacing-lg);
+    }
+
+    .settings-section {
+      display: flex;
+      flex-direction: column;
+      gap: var(--spacing-md);
+    }
+
+    .settings-section-title {
+      font-size: 0.875rem;
+      font-weight: 700;
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      margin-bottom: var(--spacing-xs);
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: var(--spacing-xs);
+    }
+
+    .form-label {
+      font-size: 0.875rem;
+      color: var(--text-secondary);
+    }
+
+    .form-input {
+      font-family: var(--font-main);
+      font-size: 0.875rem;
+      padding: var(--spacing-sm) var(--spacing-md);
+      background: rgba(0, 0, 0, 0.3);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      color: var(--text-primary);
+      transition: border-color 0.2s;
+    }
+
+    .form-input:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .form-input-color {
+      width: 100%;
+      height: 40px;
+      padding: 4px;
+      cursor: pointer;
+    }
+
+    .form-input-number {
+      width: 80px;
+    }
+
+    /* LOGO 上傳區 */
+    .logo-upload-area {
+      display: flex;
+      align-items: center;
+      gap: var(--spacing-md);
+    }
+
+    .logo-preview {
+      width: 60px;
+      height: 60px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      object-fit: contain;
+      background: rgba(0, 0, 0, 0.3);
+    }
+
+    .logo-preview.hidden {
+      display: none;
+    }
+
+    /* ========================================
+       9. 抽獎動畫 (Rolling Animation)
+       ======================================== */
+    .rolling-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.9);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      backdrop-filter: blur(5px);
+    }
+
+    .rolling-overlay.visible {
+      display: flex;
+    }
+
+    .rolling-container {
+      text-align: center;
+    }
+
+    .rolling-title {
+      font-size: 1.5rem;
+      color: var(--text-secondary);
+      margin-bottom: var(--spacing-xl);
+    }
+
+    .rolling-name {
+      font-family: var(--font-display);
+      font-size: clamp(3rem, 10vw, 6rem);
+      font-weight: 700;
+      color: var(--winner);
+      text-shadow: 0 0 60px rgba(251, 191, 36, 0.5);
+      animation: rolling 0.1s infinite;
+    }
+
+    .rolling-name.stopped {
+      animation: none;
+      animation: winner-reveal 0.5s ease forwards;
+    }
+
+    @keyframes rolling {
+      0% {
+        opacity: 1;
+      }
+
+      50% {
+        opacity: 0.5;
+      }
+
+      100% {
+        opacity: 1;
+      }
+    }
+
+    @keyframes winner-reveal {
+      0% {
+        transform: scale(1.5);
+        opacity: 0;
+      }
+
+      50% {
+        transform: scale(1.1);
+      }
+
+      100% {
+        transform: scale(1);
+        opacity: 1;
+      }
+    }
+
+    .rolling-progress {
+      margin-top: var(--spacing-xl);
+      font-size: 1rem;
+      color: var(--text-secondary);
+    }
+
+    /* ========================================
+       10. 歷史紀錄 (History)
+       ======================================== */
+    .history-section {
+      margin-top: var(--spacing-xl);
+    }
+
+    .history-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: var(--spacing-md);
+    }
+
+    .history-title {
+      font-size: 1.125rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .history-badge {
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+      margin-left: var(--spacing-sm);
+    }
+
+    .history-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: var(--spacing-md);
+    }
+
+    .history-item {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: var(--spacing-md);
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .history-item:hover {
+      transform: translateY(-2px);
+      border-color: var(--accent);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+    }
+
+    .history-item-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: var(--spacing-sm);
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+    }
+
+    .history-item-content {
+      font-family: 'Consolas', 'Monaco', monospace;
+      font-size: 0.75rem;
+      line-height: 1.5;
+      color: var(--text-primary);
+      max-height: 120px;
+      overflow-y: auto;
+    }
+
+    .history-empty {
+      text-align: center;
+      color: var(--text-secondary);
+      padding: var(--spacing-xl);
+    }
+
+    /* ========================================
+       11. 控制區 (Controls)
+       ======================================== */
+    .controls-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--spacing-lg);
+      margin-bottom: var(--spacing-md);
+      flex-wrap: wrap;
+    }
+
+    .control-group {
+      display: flex;
+      align-items: center;
+      gap: var(--spacing-sm);
+    }
+
+    .control-label {
+      font-size: 0.875rem;
+      color: var(--text-secondary);
+    }
+
+    /* ========================================
+       12. 工具提示 (Toast)
+       ======================================== */
+    .toast-container {
+      position: fixed;
+      bottom: var(--spacing-lg);
+      right: var(--spacing-lg);
+      z-index: 1001;
+    }
+
+    .toast {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: var(--spacing-md) var(--spacing-lg);
+      margin-top: var(--spacing-sm);
+      box-shadow: var(--shadow);
+      animation: toastIn 0.3s ease;
+    }
+
+    .toast.success {
+      border-left: 3px solid #10b981;
+    }
+
+    .toast.warning {
+      border-left: 3px solid var(--accent);
+    }
+
+    @keyframes toastIn {
+      from {
+        opacity: 0;
+        transform: translateX(100%);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateX(0);
+      }
+    }
+
+    /* ========================================
+       13. 響應式 (Responsive)
+       ======================================== */
+    @media (max-width: 768px) {
+      .app-container {
+        padding: var(--spacing-md);
+      }
+
+      .header-actions {
+        position: static;
+        justify-content: center;
+        margin-bottom: var(--spacing-md);
+      }
+
+      .settings-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .controls-row {
+        flex-direction: column;
+        gap: var(--spacing-md);
+      }
+
+      .history-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* ========================================
+       14. 動畫效果 (Animations)
+       ======================================== */
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+      }
+
+      to {
+        opacity: 1;
+      }
+    }
+
+    .fade-in {
+      animation: fadeIn 0.5s ease;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="app-container">
+    <!-- 頁首區 -->
+    <header class="header">
+      <div class="header-actions">
+        <button id="editModeBtn" class="btn btn-icon" title="編輯模式">
+          ⚙️
+        </button>
+      </div>
+
+      <img id="eventLogo" class="event-logo hidden" src="" alt="活動 LOGO">
+      <h1 id="eventTitle" class="event-title">🏆 幸運抽獎</h1>
+    </header>
+
+    <!-- 設定面板 (編輯模式) -->
+    <section id="settingsPanel" class="settings-panel">
+      <div class="settings-grid">
+        <!-- 基本設定 -->
+        <div class="settings-section">
+          <h3 class="settings-section-title">📝 基本設定</h3>
+
+          <div class="form-group">
+            <label class="form-label">活動標題</label>
+            <input type="text" id="settingTitle" class="form-input" value="🏆 幸運抽獎">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">LOGO 圖片</label>
+            <div class="logo-upload-area">
+              <img id="logoPreview" class="logo-preview hidden" src="" alt="Logo 預覽">
+              <input type="file" id="logoUpload" accept="image/*" style="display: none;">
+              <button id="logoUploadBtn" class="btn btn-ghost">選擇圖片</button>
+              <button id="logoRemoveBtn" class="btn btn-ghost" style="display: none;">移除</button>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">動畫設定</label>
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <input type="checkbox" id="settingShowAnimation" checked
+                style="width: 20px; height: 20px; cursor: pointer;">
+              <label for="settingShowAnimation"
+                style="color: var(--text-primary); cursor: pointer; font-size: 0.875rem;">顯示抽獎過程動畫</label>
+            </div>
+          </div>
+        </div>
+
+        <!-- 外觀設定 -->
+        <div class="settings-section">
+          <h3 class="settings-section-title">🎨 外觀設定</h3>
+
+          <div class="form-group">
+            <label class="form-label">背景顏色</label>
+            <input type="color" id="settingBgColor" class="form-input form-input-color" value="#1a1a2e">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">中獎者顏色</label>
+            <input type="color" id="settingWinnerColor" class="form-input form-input-color" value="#fbbf24">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">強調色 (按鈕)</label>
+            <input type="color" id="settingAccentColor" class="form-input form-input-color" value="#f59e0b">
+          </div>
+        </div>
+
+        <!-- 文字設定 -->
+        <div class="settings-section">
+          <h3 class="settings-section-title">✏️ 文字設定</h3>
+
+          <div class="form-group">
+            <label class="form-label">左側區塊標題</label>
+            <input type="text" id="settingLeftTitle" class="form-input" value="參加者名單">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">右側區塊標題</label>
+            <input type="text" id="settingRightTitle" class="form-input" value="抽獎結果">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">抽獎按鈕文字</label>
+            <input type="text" id="settingButtonText" class="form-input" value="開始抽獎！">
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 主要內容區 -->
+    <main class="main-content">
+      <!-- 左側：參加者名單 -->
+      <div class="card">
+        <div class="card-header">
+          <h2 id="leftTitle" class="card-title">參加者名單</h2>
+          <span id="participantCount" class="card-badge">0 人</span>
+        </div>
+        <div class="text-area-container">
+          <div id="inputLineNumbers" class="line-numbers">1</div>
+          <textarea id="participantsInput" class="text-area" placeholder="請輸入參加者名單，每行一位..."></textarea>
+        </div>
+      </div>
+
+      <!-- 右側：抽獎結果 -->
+      <div class="card">
+        <div class="card-header">
+          <h2 id="rightTitle" class="card-title">抽獎結果</h2>
+          <div style="display: flex; gap: 8px;">
+            <button id="copyWinnersBtn" class="btn btn-ghost" disabled title="複製中獎者名單">📋 中獎者</button>
+            <button id="copyLosersBtn" class="btn btn-ghost" disabled title="複製未中獎者名單">📋 未中獎</button>
+          </div>
+        </div>
+        <div class="text-area-container">
+          <div id="outputLineNumbers" class="line-numbers">1</div>
+          <div id="resultDisplay" class="result-display"></div>
+        </div>
+      </div>
+    </main>
+
+    <!-- 控制區 -->
+    <div class="controls-row">
+      <div class="control-group">
+        <span class="control-label">抽出人數:</span>
+        <input type="number" id="winnerCountInput" class="form-input form-input-number" value="3" min="1" max="100">
+        <span class="control-label">人</span>
+      </div>
+
+      <div class="control-group">
+        <span class="control-label">字體大小:</span>
+        <input type="range" id="fontSizeRange" min="12" max="24" value="14">
+        <span id="fontSizeValue" class="control-label">14px</span>
+      </div>
+    </div>
+
+    <!-- 抽獎按鈕 -->
+    <div class="draw-btn-container">
+      <div class="draw-btn-glow"></div>
+      <button id="drawBtn" class="draw-btn">開始抽獎！</button>
+    </div>
+
+    <!-- 歷史紀錄 -->
+    <section class="history-section">
+      <div class="history-header">
+        <h2 class="history-title">
+          📋 歷史紀錄
+          <span id="historyCount" class="history-badge"></span>
+        </h2>
+        <button id="clearHistoryBtn" class="btn btn-ghost">清除</button>
+      </div>
+      <div id="historyGrid" class="history-grid">
+        <div class="history-empty">尚無抽獎紀錄</div>
+      </div>
+    </section>
+  </div>
+
+  <!-- 抽獎動畫遮罩 -->
+  <div id="rollingOverlay" class="rolling-overlay">
+    <div class="rolling-container">
+      <div class="rolling-title">抽獎中...</div>
+      <div id="rollingName" class="rolling-name">???</div>
+      <div id="rollingProgress" class="rolling-progress"></div>
+    </div>
+  </div>
+
+  <!-- Toast 容器 -->
+  <div id="toastContainer" class="toast-container"></div>
+
+  <script>
+    /**
+     * ================================================
+     * Lucky Draw Tool - 幸運抽獎工具
+     * ================================================
+     * 版本: 1.0.0
+     * 用途: 公司內部抽獎活動使用
+     * 
+     * 目錄:
+     * 1. 常數定義 (CONSTANTS)
+     * 2. 狀態管理 (STATE)
+     * 3. DOM 元素參照 (DOM ELEMENTS)
+     * 4. 工具函式 (UTILITY FUNCTIONS)
+     * 5. 核心邏輯 (CORE LOGIC)
+     * 6. UI 操作 (UI HANDLERS)
+     * 7. 事件綁定 (EVENT BINDINGS)
+     * 8. 初始化 (INITIALIZATION)
+     * ================================================
+     */
+
+    // ========================================
+    // 1. 常數定義 (CONSTANTS)
+    // ========================================
+
+    /** localStorage 儲存鍵名 */
+    const STORAGE_KEY = 'lucky-draw-data-v1';
+
+    /** 歷史紀錄最大筆數 */
+    const MAX_HISTORY = 9;
+
+    /** 抽獎動畫時間 (毫秒) */
+    const ROLLING_DURATION = 3000;
+
+    /** 動畫更新間隔 (毫秒) */
+    const ROLLING_INTERVAL = 80;
+
+    // ========================================
+    // 2. 狀態管理 (STATE)
+    // ========================================
+
+    /**
+     * 應用程式狀態
+     * @type {Object}
+     */
+    const state = {
+      /** 是否為編輯模式 */
+      isEditMode: false,
+
+      /** 使用者設定 */
+      settings: {
+        title: '🏆 幸運抽獎',
+        logo: '',
+        winnerCount: 3,
+        bgColor: '#1a1a2e',
+        winnerColor: '#fbbf24',
+        accentColor: '#f59e0b',
+        leftTitle: '參加者名單',
+        rightTitle: '抽獎結果',
+        buttonText: '開始抽獎！',
+        showAnimation: true
+      },
+
+      /** 參加者名單 (原始文字) */
+      participants: '',
+
+      /** 最後一次結果 */
+      lastResult: [],
+
+      /** 歷史紀錄 */
+      history: [],
+
+      /** 字體大小 */
+      fontSize: 14
+    };
+
+    // ========================================
+    // 3. DOM 元素參照 (DOM ELEMENTS)
+    // ========================================
+
+    /**
+     * DOM 元素快取
+     * 在 init() 中初始化
+     * @type {Object}
+     */
+    const DOM = {};
+
+    /**
+     * 初始化 DOM 元素參照
+     */
+    function initDOMReferences() {
+      // 頁首
+      DOM.editModeBtn = document.getElementById('editModeBtn');
+      DOM.eventLogo = document.getElementById('eventLogo');
+      DOM.eventTitle = document.getElementById('eventTitle');
+
+      // 設定面板
+      DOM.settingsPanel = document.getElementById('settingsPanel');
+      DOM.settingTitle = document.getElementById('settingTitle');
+      DOM.logoUpload = document.getElementById('logoUpload');
+      DOM.logoUploadBtn = document.getElementById('logoUploadBtn');
+      DOM.logoRemoveBtn = document.getElementById('logoRemoveBtn');
+      DOM.logoPreview = document.getElementById('logoPreview');
+      DOM.logoPreview = document.getElementById('logoPreview');
+      DOM.settingShowAnimation = document.getElementById('settingShowAnimation');
+      DOM.settingBgColor = document.getElementById('settingBgColor');
+      DOM.settingWinnerColor = document.getElementById('settingWinnerColor');
+      DOM.settingAccentColor = document.getElementById('settingAccentColor');
+      DOM.settingLeftTitle = document.getElementById('settingLeftTitle');
+      DOM.settingRightTitle = document.getElementById('settingRightTitle');
+      DOM.settingButtonText = document.getElementById('settingButtonText');
+
+      // 主要內容
+      DOM.leftTitle = document.getElementById('leftTitle');
+      DOM.rightTitle = document.getElementById('rightTitle');
+      DOM.participantsInput = document.getElementById('participantsInput');
+      DOM.participantCount = document.getElementById('participantCount');
+      DOM.inputLineNumbers = document.getElementById('inputLineNumbers');
+      DOM.resultDisplay = document.getElementById('resultDisplay');
+      DOM.outputLineNumbers = document.getElementById('outputLineNumbers');
+      DOM.copyWinnersBtn = document.getElementById('copyWinnersBtn');
+      DOM.copyLosersBtn = document.getElementById('copyLosersBtn');
+
+      // 控制區
+      DOM.winnerCountInput = document.getElementById('winnerCountInput');
+      DOM.fontSizeRange = document.getElementById('fontSizeRange');
+      DOM.fontSizeValue = document.getElementById('fontSizeValue');
+      DOM.drawBtn = document.getElementById('drawBtn');
+
+      // 歷史紀錄
+      DOM.historyGrid = document.getElementById('historyGrid');
+      DOM.historyCount = document.getElementById('historyCount');
+      DOM.clearHistoryBtn = document.getElementById('clearHistoryBtn');
+
+      // 動畫遮罩
+      DOM.rollingOverlay = document.getElementById('rollingOverlay');
+      DOM.rollingName = document.getElementById('rollingName');
+      DOM.rollingProgress = document.getElementById('rollingProgress');
+
+      // Toast
+      DOM.toastContainer = document.getElementById('toastContainer');
+    }
+
+    // ========================================
+    // 4. 工具函式 (UTILITY FUNCTIONS)
+    // ========================================
+
+    /**
+     * Fisher-Yates (Knuth) 洗牌演算法
+     * 
+     * 原理說明:
+     * - 這是學術界公認最公平的洗牌演算法
+     * - 每個元素出現在任何位置的機率均為 1/n
+     * - 時間複雜度: O(n)，空間複雜度: O(1)
+     * 
+     * 安全性:
+     * - 使用 crypto.getRandomValues() 取得密碼學安全的隨機數
+     * - 符合 NIST SP 800-90A 標準
+     * - 隨機數無法被預測或逆向推導
+     * 
+     * @param {Array} array - 待洗牌的陣列
+     * @returns {Array} - 洗牌後的陣列（原地修改）
+     * 
+     * @see https://en.wikipedia.org/wiki/Fisher–Yates_shuffle
+     */
+    function fisherYatesShuffle(array) {
+      let m = array.length;
+
+      // [SECURITY] 從陣列尾端開始向前遍歷
+      while (m) {
+        // [SECURITY] 使用 Web Crypto API 取得密碼學安全隨機數
+        // 這比 Math.random() 更安全，無法被預測
+        const randomBuffer = new Uint32Array(1);
+        window.crypto.getRandomValues(randomBuffer);
+
+        // [SECURITY] 將 32-bit 無符號整數轉換為 [0, 1) 區間的浮點數
+        // 0xffffffff = 4294967295 (最大 32-bit 無符號整數)
+        // +1 確保結果不會達到 1.0
+        const random = randomBuffer[0] / (0xffffffff + 1);
+
+        // 計算要交換的隨機索引 (範圍: 0 到 m-1)
+        const i = Math.floor(random * m--);
+
+        // 交換元素
+        [array[m], array[i]] = [array[i], array[m]];
+      }
+
+      return array;
+    }
+
+    /**
+     * 解析參加者名單
+     * 將文字轉換為非空行的陣列
+     * 
+     * @param {string} text - 原始文字
+     * @returns {string[]} - 去除空白後的名單陣列
+     */
+    function parseParticipants(text) {
+      if (!text) return [];
+      return text
+        .split('\n')
+        .map(line => line.trim())
+        .filter(line => line.length > 0);
+    }
+
+    /**
+     * 更新行號顯示
+     * 
+     * @param {string} text - 文字內容
+     * @param {HTMLElement} lineNumbersEl - 行號容器元素
+     */
+    function updateLineNumbers(text, lineNumbersEl) {
+      const lines = text ? text.split('\n').length : 1;
+      const numbers = [];
+      for (let i = 1; i <= lines; i++) {
+        numbers.push(i);
+      }
+      lineNumbersEl.innerHTML = numbers.join('<br>');
+    }
+
+    /**
+     * 格式化時間戳記
+     * 
+     * @param {number} timestamp - Unix 時間戳記
+     * @returns {string} - 格式化後的時間字串
+     */
+    function formatDate(timestamp) {
+      const date = new Date(timestamp);
+      return date.toLocaleString('zh-TW', {
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false
+      });
+    }
+
+    /**
+     * 顯示 Toast 訊息
+     * 
+     * @param {string} message - 訊息內容
+     * @param {string} type - 類型: 'success' | 'warning'
+     */
+    function showToast(message, type = 'success') {
+      const toast = document.createElement('div');
+      toast.className = `toast ${type}`;
+      toast.textContent = message;
+      DOM.toastContainer.appendChild(toast);
+
+      setTimeout(() => {
+        toast.remove();
+      }, 3000);
+    }
+
+    /**
+     * 將圖片檔案轉換為 Base64
+     * 
+     * @param {File} file - 圖片檔案
+     * @returns {Promise<string>} - Base64 字串
+     */
+    function fileToBase64(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    // ========================================
+    // 5. 核心邏輯 (CORE LOGIC)
+    // ========================================
+
+    /**
+     * 執行抽獎
+     * 包含名字滾動動畫效果
+     */
+    async function performDraw() {
+      // 取得參加者名單
+      const participants = parseParticipants(state.participants);
+
+      if (participants.length === 0) {
+        showToast('請先輸入參加者名單！', 'warning');
+        return;
+      }
+
+      const winnerCount = parseInt(DOM.winnerCountInput.value) || state.settings.winnerCount;
+
+      if (winnerCount > participants.length) {
+        showToast(`參加者只有 ${participants.length} 人，無法抽出 ${winnerCount} 人！`, 'warning');
+        return;
+      }
+
+      // 禁用按鈕
+      DOM.drawBtn.disabled = true;
+
+      // 複製並洗牌
+      const shuffled = fisherYatesShuffle([...participants]);
+
+      // 顯示動畫 (如果開啟)
+      if (state.settings.showAnimation) {
+        await showRollingAnimation(shuffled, winnerCount);
+      }
+
+      // 儲存結果
+      state.lastResult = shuffled;
+
+      // 更新顯示
+      renderResult(shuffled, winnerCount);
+
+      // 加入歷史紀錄
+      addToHistory(state.participants, shuffled, winnerCount);
+
+      // 啟用按鈕
+      DOM.drawBtn.disabled = false;
+      DOM.copyWinnersBtn.disabled = false;
+      DOM.copyLosersBtn.disabled = false;
+
+      showToast(`🎉 抽獎完成！已抽出 ${winnerCount} 位幸運兒！`);
+    }
+
+    /**
+     * 顯示抽獎滾動動畫
+     * 
+     * @param {string[]} shuffled - 洗牌後的名單
+     * @param {number} winnerCount - 中獎人數
+     */
+    async function showRollingAnimation(shuffled, winnerCount) {
+      DOM.rollingOverlay.classList.add('visible');
+      DOM.rollingName.classList.remove('stopped');
+
+      const winners = shuffled.slice(0, winnerCount);
+      const startTime = Date.now();
+
+      // 滾動動畫
+      return new Promise(resolve => {
+        let currentIndex = 0;
+
+        const interval = setInterval(() => {
+          const elapsed = Date.now() - startTime;
+
+          // 隨機顯示名字
+          const randomIndex = Math.floor(Math.random() * shuffled.length);
+          DOM.rollingName.textContent = shuffled[randomIndex];
+
+          // 更新進度
+          DOM.rollingProgress.textContent = `正在抽出第 ${currentIndex + 1} / ${winnerCount} 位`;
+
+          // 時間到了
+          if (elapsed >= ROLLING_DURATION) {
+            clearInterval(interval);
+
+            // 逐一揭曉得獎者
+            revealWinners(winners, resolve);
+          }
+        }, ROLLING_INTERVAL);
+      });
+    }
+
+    /**
+     * 逐一揭曉得獎者
+     * 
+     * @param {string[]} winners - 得獎者名單
+     * @param {Function} resolve - Promise resolve 函式
+     */
+    async function revealWinners(winners, resolve) {
+      for (let i = 0; i < winners.length; i++) {
+        DOM.rollingProgress.textContent = `第 ${i + 1} 位得獎者`;
+        DOM.rollingName.textContent = winners[i];
+        DOM.rollingName.classList.add('stopped');
+
+        await new Promise(r => setTimeout(r, 1000));
+
+        if (i < winners.length - 1) {
+          DOM.rollingName.classList.remove('stopped');
+          await new Promise(r => setTimeout(r, 500));
+        }
+      }
+
+      // 隱藏動畫
+      await new Promise(r => setTimeout(r, 500));
+      DOM.rollingOverlay.classList.remove('visible');
+      resolve();
+    }
+
+    /**
+     * 渲染抽獎結果
+     * 
+     * @param {string[]} result - 排序後的名單
+     * @param {number} winnerCount - 中獎人數
+     */
+    function renderResult(result, winnerCount) {
+      const html = result.map((name, index) => {
+        const isWinner = index < winnerCount;
+        return `<div class="result-line ${isWinner ? 'winner' : ''}">${name}</div>`;
+      }).join('');
+
+      DOM.resultDisplay.innerHTML = html;
+      updateLineNumbers(result.join('\n'), DOM.outputLineNumbers);
+    }
+
+    /**
+     * 加入歷史紀錄
+     * 
+     * @param {string} input - 原始輸入
+     * @param {string[]} output - 排序結果
+     * @param {number} winnerCount - 中獎人數
+     */
+    function addToHistory(input, output, winnerCount) {
+      const record = {
+        input,
+        output: output.join('\n'),
+        winnerCount,
+        timestamp: Date.now()
+      };
+
+      state.history.unshift(record);
+
+      if (state.history.length > MAX_HISTORY) {
+        state.history.pop();
+      }
+
+      renderHistory();
+      saveToStorage();
+    }
+
+    /**
+     * 渲染歷史紀錄
+     */
+    function renderHistory() {
+      if (state.history.length === 0) {
+        DOM.historyGrid.innerHTML = '<div class="history-empty">尚無抽獎紀錄</div>';
+        DOM.historyCount.textContent = '';
+        return;
+      }
+
+      DOM.historyCount.textContent = `(最近 ${state.history.length} 筆)`;
+
+      const html = state.history.map((item, index) => {
+        const winners = item.output.split('\n').slice(0, item.winnerCount).join(', ');
+
+        return `
+          <div class="history-item" onclick="restoreHistory(${index})" title="點擊還原此紀錄" role="button" tabindex="0">
+            <div class="history-item-header">
+              <span>${formatDate(item.timestamp)}</span>
+              <span>抽 ${item.winnerCount} 人</span>
+            </div>
+            <div class="history-item-content">
+              🏆 ${winners}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      DOM.historyGrid.innerHTML = html;
+    }
+
+    // ========================================
+    // 6. UI 操作 (UI HANDLERS)
+    // ========================================
+
+    /**
+     * 切換編輯模式
+     */
+    function toggleEditMode() {
+      state.isEditMode = !state.isEditMode;
+      DOM.settingsPanel.classList.toggle('visible', state.isEditMode);
+      DOM.editModeBtn.textContent = state.isEditMode ? '✅' : '⚙️';
+      DOM.editModeBtn.title = state.isEditMode ? '套用設定' : '編輯模式';
+    }
+
+    /**
+     * 套用設定到 UI
+     */
+    function applySettings() {
+      const s = state.settings;
+
+      // 套用標題
+      DOM.eventTitle.textContent = s.title;
+      DOM.leftTitle.textContent = s.leftTitle;
+      DOM.rightTitle.textContent = s.rightTitle;
+      DOM.drawBtn.textContent = s.buttonText;
+
+      // 套用 LOGO
+      if (s.logo) {
+        DOM.eventLogo.src = s.logo;
+        DOM.eventLogo.classList.remove('hidden');
+        DOM.logoPreview.src = s.logo;
+        DOM.logoPreview.classList.remove('hidden');
+        DOM.logoRemoveBtn.style.display = 'inline-flex';
+      } else {
+        DOM.eventLogo.classList.add('hidden');
+        DOM.logoPreview.classList.add('hidden');
+        DOM.logoRemoveBtn.style.display = 'none';
+      }
+
+      // 套用顏色
+      document.documentElement.style.setProperty('--bg-primary', s.bgColor);
+      document.documentElement.style.setProperty('--winner', s.winnerColor);
+      document.documentElement.style.setProperty('--accent', s.accentColor);
+
+      // 更新背景漸層
+      document.body.style.background = `linear-gradient(135deg, ${s.bgColor} 0%, ${adjustColor(s.bgColor, -20)} 100%)`;
+
+      // 更新中獎人數
+      DOM.winnerCountInput.value = s.winnerCount;
+    }
+
+    /**
+     * 調整顏色亮度
+     * 
+     * @param {string} hex - 16 進位顏色
+     * @param {number} amount - 調整量 (-255 ~ 255)
+     * @returns {string} - 調整後的顏色
+     */
+    function adjustColor(hex, amount) {
+      const num = parseInt(hex.slice(1), 16);
+      const r = Math.min(255, Math.max(0, (num >> 16) + amount));
+      const g = Math.min(255, Math.max(0, ((num >> 8) & 0x00FF) + amount));
+      const b = Math.min(255, Math.max(0, (num & 0x0000FF) + amount));
+      return `#${((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1)}`;
+    }
+
+    /**
+     * 從設定面板讀取設定
+     */
+    function readSettingsFromPanel() {
+      state.settings.title = DOM.settingTitle.value;
+      state.settings.showAnimation = DOM.settingShowAnimation.checked;
+      state.settings.bgColor = DOM.settingBgColor.value;
+      state.settings.winnerColor = DOM.settingWinnerColor.value;
+      state.settings.accentColor = DOM.settingAccentColor.value;
+      state.settings.leftTitle = DOM.settingLeftTitle.value;
+      state.settings.rightTitle = DOM.settingRightTitle.value;
+      state.settings.buttonText = DOM.settingButtonText.value;
+
+      applySettings();
+      saveToStorage();
+    }
+
+    /**
+     * 將設定填入面板
+     */
+    function populateSettingsPanel() {
+      const s = state.settings;
+      DOM.settingTitle.value = s.title;
+      DOM.settingShowAnimation.checked = s.showAnimation !== false;
+      DOM.settingBgColor.value = s.bgColor;
+      DOM.settingWinnerColor.value = s.winnerColor;
+      DOM.settingAccentColor.value = s.accentColor;
+      DOM.settingLeftTitle.value = s.leftTitle;
+      DOM.settingRightTitle.value = s.rightTitle;
+      DOM.settingButtonText.value = s.buttonText;
+    }
+
+    /**
+     * 複製中獎者到剪貼簿
+     */
+    function copyWinners() {
+      if (state.lastResult.length === 0) return;
+
+      const winnerCount = parseInt(DOM.winnerCountInput.value) || state.settings.winnerCount;
+      const winners = state.lastResult.slice(0, winnerCount);
+      const text = winners.join('\n');
+
+      navigator.clipboard.writeText(text).then(() => {
+        showToast('已複製中獎名單！');
+      });
+    }
+
+    /**
+     * 複製未中獎者到剪貼簿
+     */
+    function copyLosers() {
+      if (state.lastResult.length === 0) return;
+
+      const winnerCount = parseInt(DOM.winnerCountInput.value) || state.settings.winnerCount;
+      const losers = state.lastResult.slice(winnerCount);
+
+      if (losers.length === 0) {
+        showToast('沒有未中獎者！', 'warning');
+        return;
+      }
+
+      const text = losers.join('\n');
+
+      navigator.clipboard.writeText(text).then(() => {
+        showToast('已複製未中獎名單！');
+      });
+    }
+
+    /**
+     * 還原歷史紀錄
+     * 
+     * @param {number} index - 歷史紀錄索引
+     */
+    function restoreHistory(index) {
+      const record = state.history[index];
+      if (!record) return;
+
+      if (!confirm('確定要還原此紀錄嗎？\n目前的輸入與結果將被覆蓋。')) return;
+
+      // 還原參加者名單
+      state.participants = record.input;
+      DOM.participantsInput.value = record.input;
+      updateLineNumbers(record.input, DOM.inputLineNumbers);
+      const count = parseParticipants(record.input).length;
+      DOM.participantCount.textContent = `${count} 人`;
+
+      // 還原設定 (中獎人數)
+      state.settings.winnerCount = record.winnerCount;
+      DOM.winnerCountInput.value = record.winnerCount;
+      // 同步設定到編輯模式的 input (雖然已經移除了，但保持資料一致性)
+      // DOM.settingWinnerCount.value = record.winnerCount; 
+
+      // 還原結果
+      // 確保 output 不為空
+      if (record.output) {
+        state.lastResult = record.output.split('\n');
+        renderResult(state.lastResult, record.winnerCount);
+
+        // 啟用按鈕
+        DOM.copyWinnersBtn.disabled = false;
+        DOM.copyLosersBtn.disabled = false;
+      } else {
+        state.lastResult = [];
+        DOM.resultDisplay.innerHTML = '';
+        DOM.outputLineNumbers.innerHTML = '1';
+        DOM.copyWinnersBtn.disabled = true;
+        DOM.copyLosersBtn.disabled = true;
+      }
+
+      showToast('已還原歷史紀錄');
+      saveToStorage();
+    }
+
+    /**
+     * 清除歷史紀錄
+     */
+    function clearHistory() {
+      if (!confirm('確定要清除所有歷史紀錄嗎？')) return;
+
+      state.history = [];
+      renderHistory();
+      saveToStorage();
+      showToast('歷史紀錄已清除');
+    }
+
+    /**
+     * 更新字體大小
+     */
+    function updateFontSize() {
+      const size = DOM.fontSizeRange.value;
+      state.fontSize = parseInt(size);
+      DOM.fontSizeValue.textContent = `${size}px`;
+
+      document.documentElement.style.setProperty('--font-size', `${size}px`);
+      saveToStorage();
+    }
+
+    // ========================================
+    // 7. 儲存與讀取 (STORAGE)
+    // ========================================
+
+    /**
+     * 儲存到 localStorage
+     */
+    function saveToStorage() {
+      const data = {
+        settings: state.settings,
+        participants: state.participants,
+        history: state.history,
+        fontSize: state.fontSize,
+        lastResult: state.lastResult
+      };
+
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      } catch (e) {
+        console.error('儲存失敗:', e);
+        showToast('儲存失敗！可能是 LOGO 圖片太大', 'warning');
+      }
+    }
+
+    /**
+     * 從 localStorage 讀取
+     */
+    function loadFromStorage() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (!saved) return;
+
+        const data = JSON.parse(saved);
+
+        if (data.settings) {
+          Object.assign(state.settings, data.settings);
+        }
+        if (data.participants) {
+          state.participants = data.participants;
+        }
+        if (data.history) {
+          state.history = data.history;
+        }
+        if (data.fontSize) {
+          state.fontSize = data.fontSize;
+        }
+        if (data.lastResult) {
+          state.lastResult = data.lastResult;
+        }
+      } catch (e) {
+        console.error('讀取失敗:', e);
+      }
+    }
+
+    // ========================================
+    // 8. 事件綁定 (EVENT BINDINGS)
+    // ========================================
+
+    /**
+     * 綁定所有事件監聽器
+     */
+    function bindEvents() {
+      // 編輯模式切換
+      DOM.editModeBtn.addEventListener('click', toggleEditMode);
+
+      // 設定面板變更
+      DOM.settingTitle.addEventListener('input', readSettingsFromPanel);
+      DOM.settingShowAnimation.addEventListener('change', readSettingsFromPanel);
+      DOM.settingBgColor.addEventListener('input', readSettingsFromPanel);
+      DOM.settingWinnerColor.addEventListener('input', readSettingsFromPanel);
+      DOM.settingAccentColor.addEventListener('input', readSettingsFromPanel);
+      DOM.settingLeftTitle.addEventListener('input', readSettingsFromPanel);
+      DOM.settingRightTitle.addEventListener('input', readSettingsFromPanel);
+      DOM.settingButtonText.addEventListener('input', readSettingsFromPanel);
+
+      // LOGO 上傳
+      DOM.logoUploadBtn.addEventListener('click', () => DOM.logoUpload.click());
+      DOM.logoUpload.addEventListener('change', async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+
+        try {
+          const base64 = await fileToBase64(file);
+          state.settings.logo = base64;
+          applySettings();
+          saveToStorage();
+          showToast('LOGO 上傳成功！');
+        } catch (err) {
+          showToast('LOGO 上傳失敗', 'warning');
+        }
+      });
+
+      DOM.logoRemoveBtn.addEventListener('click', () => {
+        state.settings.logo = '';
+        applySettings();
+        saveToStorage();
+        showToast('LOGO 已移除');
+      });
+
+      // 參加者名單輸入
+      DOM.participantsInput.addEventListener('input', (e) => {
+        state.participants = e.target.value;
+        updateLineNumbers(state.participants, DOM.inputLineNumbers);
+
+        const count = parseParticipants(state.participants).length;
+        DOM.participantCount.textContent = `${count} 人`;
+
+        saveToStorage();
+      });
+
+      // 抽獎按鈕
+      DOM.drawBtn.addEventListener('click', performDraw);
+
+      // 複製結果
+      DOM.copyWinnersBtn.addEventListener('click', copyWinners);
+      DOM.copyLosersBtn.addEventListener('click', copyLosers);
+
+      // 清除歷史
+      DOM.clearHistoryBtn.addEventListener('click', clearHistory);
+
+      //中獎人數輸入
+      DOM.winnerCountInput.addEventListener('change', () => {
+        state.settings.winnerCount = parseInt(DOM.winnerCountInput.value) || 3;
+        saveToStorage();
+      });
+
+      // 字體大小
+      DOM.fontSizeRange.addEventListener('input', updateFontSize);
+    }
+
+    // ========================================
+    // 9. 初始化 (INITIALIZATION)
+    // ========================================
+
+    /**
+     * 應用程式初始化
+     */
+    function init() {
+      // 初始化 DOM 參照
+      initDOMReferences();
+
+      // 讀取儲存的資料
+      loadFromStorage();
+
+      // 填入設定面板
+      populateSettingsPanel();
+
+      // 套用設定
+      applySettings();
+
+      // 恢復參加者名單
+      if (state.participants) {
+        DOM.participantsInput.value = state.participants;
+        updateLineNumbers(state.participants, DOM.inputLineNumbers);
+        const count = parseParticipants(state.participants).length;
+        DOM.participantCount.textContent = `${count} 人`;
+      }
+
+      // 恢復字體大小
+      DOM.fontSizeRange.value = state.fontSize;
+      updateFontSize();
+
+      // 渲染歷史紀錄
+      renderHistory();
+
+      // 恢復上次結果
+      if (state.lastResult && state.lastResult.length > 0) {
+        renderResult(state.lastResult, state.settings.winnerCount);
+        DOM.copyWinnersBtn.disabled = false;
+        DOM.copyLosersBtn.disabled = false;
+      }
+
+      // 綁定事件
+      bindEvents();
+
+      console.log('Lucky Draw Tool initialized successfully!');
+    }
+
+    // 頁面載入完成後初始化
+    document.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+
+</html>
